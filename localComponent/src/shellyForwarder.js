@@ -1,7 +1,8 @@
 import { readFileSync } from 'fs';
 import 'dotenv/config';
 import { dispatchCommand, commandTag } from './commandDispatch.js';
-import { handleCameraCommand, initCameras } from './camera/commands.js';
+import { handleCameraCommand, initCameras, getCameraService } from './camera/commands.js';
+import { reportStatus, STATUS_INTERVAL_MS } from './camera/status.js';
 
 const CONFIG_PATH = process.env.SHELLY_CONFIG || './shelly.json';
 const POLL_INTERVAL = parseInt(process.env.SHELLY_POLL_INTERVAL_MS || '10000', 10);
@@ -9,6 +10,7 @@ const BACKEND = (process.env.BACKEND_URL || 'http://localhost:3001').replace(/\/
 const API_KEY = process.env.API_KEY || '';
 const BACKEND_PATH = process.env.SHELLY_BACKEND_PATH || '/api/ingestion/device';
 const FLOW_BACKEND_PATH = process.env.SHELLY_FLOW_BACKEND_PATH || '/api/ingestion/flow';
+const CAMERA_BACKEND_PATH = process.env.CAMERA_BACKEND_PATH || '/api/ingestion/camera';
 // Flow counters change slowly compared to relay state, so they can be polled
 // on a multiple of the relay tick (1 = every tick).
 const COMMAND_PATH = process.env.SHELLY_COMMAND_PATH || '/api/ingestion/commands';
@@ -145,7 +147,7 @@ async function postToBackend(payload, path = BACKEND_PATH, label = 'device') {
       });
 
       if (res.ok) {
-        const count = (payload.devices || payload.sensors || []).length;
+        const count = (payload.devices || payload.sensors || payload.cameras || []).length;
         console.log(`Shelly forwarder: pushed ${count} ${label}(s)`);
         return;
       }
@@ -287,13 +289,30 @@ async function tick() {
 }
 
 let interval = null;
+let cameraInterval = null;
+let cameraReportRunning = false;
 let shutdown = false;
+
+// Camera status runs on its own timer and catches everything, so a camera
+// problem never delays or breaks the Shelly tick.
+async function cameraTick() {
+  if (cameraReportRunning) return;
+  cameraReportRunning = true;
+  try {
+    await reportStatus(getCameraService(), {
+      post: payload => postToBackend(payload, CAMERA_BACKEND_PATH, 'camera'),
+    });
+  } finally {
+    cameraReportRunning = false;
+  }
+}
 
 function gracefullyStop() {
   if (shutdown) return;
   shutdown = true;
   console.log('Shelly forwarder shutting down');
   if (interval) clearInterval(interval);
+  if (cameraInterval) clearInterval(cameraInterval);
   process.exit(0);
 }
 
@@ -308,6 +327,10 @@ async function main() {
   tick();
 
   interval = setInterval(tick, POLL_INTERVAL);
+  if (getCameraService()) {
+    cameraTick();
+    cameraInterval = setInterval(cameraTick, STATUS_INTERVAL_MS);
+  }
   commandLoop();
 
   process.on('SIGINT', gracefullyStop);

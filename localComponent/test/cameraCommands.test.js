@@ -13,7 +13,7 @@ test('a malformed cameras.json turns cameras off without throwing', async () => 
   try {
     const path = join(dir, 'cameras.json');
     writeFileSync(path, JSON.stringify({ cameras: [{ id: 'bad' }] }));
-    assert.equal(initCameras({ path, env: {} }).enabled, false);
+    assert.equal(initCameras({ path, env: {} }), null);
     assert.match(errors[0], /Cameras off: .*cameras\[0\] \("bad"\)/);
     assert.deepEqual(await handleCameraCommand({ type: 'camera', action: 'step' }),
       { ok: false, error: 'cameras not configured' });
