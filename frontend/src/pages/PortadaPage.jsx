@@ -365,6 +365,10 @@ export default function PortadaPage() {
   };
 
   const featuredDevices = devices.filter(device => device.showOnHome === true);
+  const featuredTiles = featuredDevices.filter(device => device.kind !== 'sensor');
+  const featuredSensors = featuredDevices.filter(device => device.kind === 'sensor');
+  const showCameras = homeCameras.cameras.length > 0;
+  const camerasOnline = homeCameras.localAvailable && homeCameras.cameras.some(c => c.online);
   const metrics = getSolarMetrics(latest.master, latest.slave);
   const hasSolarData = Boolean(latest.master?.timestamp || latest.slave?.timestamp);
   const solarTimestamp = lastSolarUpdate ? new Date(lastSolarUpdate).toLocaleTimeString() : null;
@@ -384,30 +388,34 @@ export default function PortadaPage() {
         {deviceActionError && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setDeviceActionError(null)}>{deviceActionError}</Alert>}
         {devicesLoading ? (
           <Box display="flex" justifyContent="center" py={3}><CircularProgress size={28} /></Box>
-        ) : featuredDevices.length === 0 && homeCameras.cameras.length === 0 ? (
+        ) : featuredDevices.length === 0 && !showCameras ? (
           <Card sx={{ p: 2 }}><Typography color="text.secondary">No hay dispositivos destacados.</Typography></Card>
         ) : (
-          <Grid container spacing={2}>
-            {featuredDevices.map(device => (
-              <Grid item xs={12} sm={6} md={3} key={device.id}>
-                {device.kind === 'sensor'
-                  ? <FlowSensorCard device={device} onOpen={() => navigate('/agua')} compact={isLandscape} />
-                  : device.controlMode === 'pulse'
-                    ? <PulseDeviceButton device={device} square compact={isLandscape} />
-                    : <DeviceShortcutButton device={device} onToggle={handleFeaturedToggle} compact={isLandscape} />}
+          <>
+            {(featuredTiles.length > 0 || showCameras) && (
+              <Grid container spacing={2}>
+                {featuredTiles.map(device => (
+                  <Grid item xs={12} sm={6} md={3} key={device.id}>
+                    {device.controlMode === 'pulse'
+                      ? <PulseDeviceButton device={device} square compact={isLandscape} />
+                      : <DeviceShortcutButton device={device} onToggle={handleFeaturedToggle} compact={isLandscape} />}
+                  </Grid>
+                ))}
+                {showCameras && (
+                  <Grid item xs={12} sm={6} md={3}>
+                    <CameraShortcutButton online={camerasOnline} onOpen={() => navigate('/camaras')} compact={isLandscape} />
+                  </Grid>
+                )}
               </Grid>
-            ))}
-            {homeCameras.cameras.map(camera => (
-              <Grid item xs={12} sm={6} md={3} key={`camera-${camera.id}`}>
-                <CameraShortcutButton
-                  camera={camera}
-                  available={homeCameras.localAvailable}
-                  onOpen={(id) => navigate(`/camaras/${id}`)}
-                  compact={isLandscape}
-                />
-              </Grid>
-            ))}
-          </Grid>
+            )}
+            {featuredSensors.length > 0 && (
+              <Box display="flex" flexDirection="column" gap={1} mt={featuredTiles.length > 0 || showCameras ? 2 : 0}>
+                {featuredSensors.map(device => (
+                  <FlowSensorCard key={device.id} device={device} onOpen={() => navigate('/agua')} />
+                ))}
+              </Box>
+            )}
+          </>
         )}
       </Box>
 

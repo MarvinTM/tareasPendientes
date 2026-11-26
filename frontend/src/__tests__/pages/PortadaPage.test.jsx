@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
@@ -41,7 +41,7 @@ function renderPage(context = {}) {
         <Routes>
           <Route element={<Outlet context={context} />}>
             <Route path="/" element={<PortadaPage />} />
-            <Route path="/camaras/:id" element={<div>camera view</div>} />
+            <Route path="/camaras" element={<div>cameras module</div>} />
           </Route>
         </Routes>
       </ThemeProvider>
@@ -192,7 +192,7 @@ describe('PortadaPage', () => {
     expect(screen.getByText('— hoy')).toBeInTheDocument();
   });
 
-  it('shows a shortcut for each camera marked for the Portada', async () => {
+  it('shows one "Cámaras" shortcut for the cameras marked for the Portada', async () => {
     mockApiGet.mockImplementation((url) => {
       if (url === '/devices') return Promise.resolve({ data: [] });
       if (url === '/ingestion/latest') return Promise.resolve({ data: [] });
@@ -210,11 +210,35 @@ describe('PortadaPage', () => {
     const user = userEvent.setup();
     renderPage();
 
-    const tile = await screen.findByRole('button', { name: 'Ver la cámara Jardín' });
-    expect(screen.queryByRole('button', { name: 'Ver la cámara Patio' })).not.toBeInTheDocument();
+    const tile = await screen.findByRole('button', { name: 'Ver las cámaras' });
+    expect(screen.getAllByRole('button', { name: 'Ver las cámaras' })).toHaveLength(1);
+    expect(tile).toHaveTextContent('Cámaras');
+    expect(tile).not.toHaveTextContent('Jardín');
     expect(screen.queryByText('No hay dispositivos destacados.')).not.toBeInTheDocument();
     expect(screen.getByText('Ver en directo')).toBeInTheDocument();
     await user.click(tile);
-    expect(await screen.findByText('camera view')).toBeInTheDocument();
+    expect(await screen.findByText('cameras module')).toBeInTheDocument();
+  });
+
+  it('puts the water sensor after the device and camera tiles, as a slim row', async () => {
+    mockApiGet.mockImplementation((url) => {
+      if (url === '/devices') {
+        return Promise.resolve({ data: [
+          { id: 'caudal-deposito', name: 'Entrada de agua al depósito', kind: 'sensor', showOnHome: true, online: true,
+            sensorStatus: { rateLpm: 1, todayLitres: 20 } },
+          { id: 'puerta-garaje', name: 'Puerta Garaje', group: 'garaje', controlMode: 'pulse', showOnHome: true, online: true },
+        ] });
+      }
+      if (url === '/ingestion/latest') return Promise.resolve({ data: [] });
+      if (url === '/cameras') return Promise.resolve({ data: { cameras: [{ id: 'garaje', name: 'Garaje', showOnHome: true, online: false }], localAvailable: true } });
+      return Promise.reject(new Error(`Unknown URL: ${url}`));
+    });
+    renderPage();
+
+    const camera = await screen.findByRole('button', { name: 'Ver las cámaras' });
+    const water = screen.getByRole('button', { name: /ver histórico de agua/i });
+    // DOCUMENT_POSITION_FOLLOWING: the water row comes after the camera tile.
+    expect(camera.compareDocumentPosition(water) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(camera).getByText('Sin conexión')).toBeInTheDocument();
   });
 });
