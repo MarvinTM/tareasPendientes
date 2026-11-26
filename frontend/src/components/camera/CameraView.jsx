@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import IconButton from '@mui/material/IconButton';
 import ToggleButton from '@mui/material/ToggleButton';
@@ -21,6 +22,7 @@ import FullscreenIcon from '@mui/icons-material/Fullscreen';
 import FullscreenExitIcon from '@mui/icons-material/FullscreenExit';
 import ReplayIcon from '@mui/icons-material/Replay';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import CloudIcon from '@mui/icons-material/Cloud';
 
 function Message({ children, action }) {
   return (
@@ -38,7 +40,7 @@ function Message({ children, action }) {
 }
 
 export default function CameraView({
-  status, error, stream, stopReason,
+  status, error, stream, stopReason, relayed = false,
   quality, onQualityChange, hd = true, audio = true,
   onRetry, onResume, notice, overlay, footer,
 }) {
@@ -140,6 +142,15 @@ export default function CameraView({
         )}
         {message}
         {status === 'playing' && !notice && overlay}
+        {status === 'playing' && relayed && (
+          <Chip
+            size="small"
+            icon={<CloudIcon />}
+            label="Vía servidor"
+            title="Fuera de casa: el vídeo pasa por el servidor"
+            sx={{ position: 'absolute', top: 8, left: 8, bgcolor: 'rgba(0,0,0,0.55)', color: 'common.white', '& .MuiChip-icon': { color: 'common.white' } }}
+          />
+        )}
       </Box>
 
       <Box

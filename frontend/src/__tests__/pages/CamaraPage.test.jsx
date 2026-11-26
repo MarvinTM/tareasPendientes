@@ -198,4 +198,41 @@ describe('CamaraPage', () => {
     expect(screen.getByText('Vista detenida al salir de la página')).toBeInTheDocument();
     expect(FakePeerConnection.instances.every(pc => pc.closed)).toBe(true);
   });
+
+  it('away from home (relayed) switches to SD once, shows it, and does not remember it', async () => {
+    mocks.listCameras.mockResolvedValue(listing({ relay: true }));
+    renderPage();
+    await waitFor(() => expect(lastPc()?.remoteDescription).toBeTruthy());
+    lastPc().relayed = true;
+    act(() => lastPc().connect());
+    expect(await screen.findByText('Fuera de casa: calidad SD para ahorrar datos')).toBeInTheDocument();
+    await waitFor(() => expect(mocks.startStream).toHaveBeenCalledTimes(2));
+    expect(mocks.startStream.mock.calls[1][1]).toMatchObject({ quality: 'sd', reconnect: true });
+    expect(window.localStorage.getItem('camera.quality')).toBeNull();
+
+    // The reopened SD session is relayed too: the badge stays.
+    await waitFor(() => expect(lastPc().remoteDescription).toBeTruthy());
+    lastPc().relayed = true;
+    act(() => lastPc().connect());
+    expect(await screen.findByText('Vía servidor')).toBeInTheDocument();
+
+    // Choosing HD again is respected: no second automatic switch.
+    fireEvent.click(screen.getByRole('button', { name: 'HD' }));
+    await waitFor(() => expect(mocks.startStream).toHaveBeenCalledTimes(3));
+    expect(mocks.startStream.mock.calls[2][1].quality).toBe('hd');
+    await waitFor(() => expect(lastPc().remoteDescription).toBeTruthy());
+    lastPc().relayed = true;
+    act(() => lastPc().connect());
+    await screen.findByText('Vía servidor');
+    expect(mocks.startStream).toHaveBeenCalledTimes(3);
+  });
+
+  it('on the home Wi-Fi (direct) shows no relay badge and keeps HD', async () => {
+    renderPage();
+    await waitFor(() => expect(lastPc()?.remoteDescription).toBeTruthy());
+    act(() => lastPc().connect());
+    await act(async () => {});
+    expect(screen.queryByText('Vía servidor')).not.toBeInTheDocument();
+    expect(mocks.startStream).toHaveBeenCalledTimes(1);
+  });
 });

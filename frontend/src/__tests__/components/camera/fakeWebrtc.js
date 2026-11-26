@@ -25,6 +25,16 @@ export class FakePeerConnection {
   removeEventListener() {}
   close() { this.closed = true; this.connectionState = 'closed'; }
 
+  // Stats for the selected candidate pair; `relayed` decides its local type.
+  relayed = false;
+  async getStats() {
+    const local = { id: 'L', type: 'local-candidate', candidateType: this.relayed ? 'relay' : 'host' };
+    const remote = { id: 'R', type: 'remote-candidate', candidateType: 'host' };
+    const pair = { id: 'P', type: 'candidate-pair', state: 'succeeded', nominated: true, localCandidateId: 'L', remoteCandidateId: 'R' };
+    const transport = { id: 'T', type: 'transport', selectedCandidatePairId: 'P' };
+    return new Map([['L', local], ['R', remote], ['P', pair], ['T', transport]]);
+  }
+
   connect() {
     this.connectionState = 'connected';
     this.onconnectionstatechange?.();

@@ -1,7 +1,7 @@
 // Live view of one camera: video, arrows, saved positions
 // (docs/plans/tapo-camera.md, 3.7). The stream starts on arrival and stops on
 // leaving the page, after 30 s hidden, or after 5 idle minutes.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -56,7 +56,20 @@ export default function CamaraPage() {
   const [toast, setToast] = useState(null);
 
   const stream = useCameraStream(id, { quality, relay: info?.relay ?? false });
-  const { start, stop, status } = stream;
+  const { start, stop, status, relayed } = stream;
+
+  // Away from home the video is relayed by the server, and its traffic is
+  // paid for: drop to SD once per visit. Choosing HD afterwards is respected,
+  // and this switch is not remembered as the device's preference.
+  const relaySwitched = useRef(false);
+  useEffect(() => {
+    if (!relayed || relaySwitched.current) return;
+    relaySwitched.current = true;
+    if (quality === 'hd') {
+      setQuality('sd');
+      setToast('Fuera de casa: calidad SD para ahorrar datos');
+    }
+  }, [relayed, quality]);
 
   const ready = Boolean(info?.camera && info.localAvailable && info.camera.online && !info.camera.misconfigured);
 

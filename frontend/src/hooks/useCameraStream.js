@@ -28,9 +28,32 @@ function waitForGathering(pc, timeoutMs) {
   });
 }
 
+// Whether the connection in use goes through the TURN relay (viewing away
+// from home), from the selected candidate pair in the connection's stats.
+export async function isRelayed(pc) {
+  try {
+    const stats = await pc.getStats();
+    let pair = null;
+    stats.forEach(r => {
+      if (r.type === 'transport' && r.selectedCandidatePairId) pair = stats.get(r.selectedCandidatePairId) ?? pair;
+    });
+    if (!pair) {
+      stats.forEach(r => {
+        if (!pair && r.type === 'candidate-pair' && r.state === 'succeeded' && (r.nominated || r.selected)) pair = r;
+      });
+    }
+    if (!pair) return false;
+    const local = stats.get(pair.localCandidateId);
+    const remote = stats.get(pair.remoteCandidateId);
+    return local?.candidateType === 'relay' || remote?.candidateType === 'relay';
+  } catch {
+    return false;
+  }
+}
+
 // status: idle | connecting | playing | failed | stopped
 export function useCameraStream(cameraId, { quality, relay = false } = {}) {
-  const [state, setStateRaw] = useState({ status: 'idle', error: null, stream: null, stopReason: null });
+  const [state, setStateRaw] = useState({ status: 'idle', error: null, stream: null, stopReason: null, relayed: false });
   const statusRef = useRef('idle');
   const setState = useCallback((next) => {
     statusRef.current = next.status;
@@ -64,9 +87,9 @@ export function useCameraStream(cameraId, { quality, relay = false } = {}) {
     const fail = (error) => {
       if (stale()) return;
       close();
-      setState({ status: 'failed', error, stream: null, stopReason: null });
+      setState({ status: 'failed', error, stream: null, stopReason: null, relayed: false });
     };
-    setState({ status: 'connecting', error: null, stream: null, stopReason: null });
+    setState({ status: 'connecting', error: null, stream: null, stopReason: null, relayed: false });
 
     try {
       const iceServers = await getIceServers();
@@ -87,7 +110,10 @@ export function useCameraStream(cameraId, { quality, relay = false } = {}) {
         if (!playing && (s === 'connected' || ice === 'connected' || ice === 'completed')) {
           playing = true;
           clearTimeout(watchdogRef.current);
-          setState({ status: 'playing', error: null, stream, stopReason: null });
+          setState({ status: 'playing', error: null, stream, stopReason: null, relayed: false });
+          isRelayed(pc).then(relayed => {
+            if (relayed && !stale()) setState({ status: 'playing', error: null, stream, stopReason: null, relayed: true });
+          });
         } else if (s === 'failed' || ice === 'failed') {
           fail(playing ? CONNECTION_LOST_MESSAGE : (relayRef.current ? CONNECT_FAILED_MESSAGE : HOME_ONLY_MESSAGE));
         }
@@ -122,7 +148,7 @@ export function useCameraStream(cameraId, { quality, relay = false } = {}) {
 
   const stop = useCallback((reason = 'user') => {
     close();
-    setState({ status: 'stopped', error: null, stream: null, stopReason: reason });
+    setState({ status: 'stopped', error: null, stream: null, stopReason: reason, relayed: false });
   }, [close, setState]);
 
   // A quality change during a session reopens it at the new quality.

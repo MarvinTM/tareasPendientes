@@ -518,6 +518,27 @@ No code change. On the AWS server:
    the backend.
 4. Try it from a phone on mobile data.
 
+#### As set up (2026-11-26)
+
+- coturn 4.6.1 (Ubuntu package) on the t2.nano, `/etc/turnserver.conf`
+  (root:turnserver 640; original kept as `.dist`). Listens on the private
+  address 172.30.2.7 with `external-ip=34.254.228.23/172.30.2.7`: 3478
+  UDP/TCP, 5349 TLS, relay ports 49160–49200 UDP. `use-auth-secret`, realm
+  `villacautela.com`, quotas 20 sessions in total and 6 per user, and relaying
+  to private, loopback, link-local and metadata addresses denied.
+- TLS: coturn cannot read Let's Encrypt's key, so
+  `/etc/letsencrypt/renewal-hooks/deploy/coturn-certs.sh` copies the
+  certificate to `/etc/coturn/certs/` and restarts coturn on each renewal.
+- Opened in ufw and in the security group `launch-wizard-5`: 3478/udp,
+  3478/tcp, 5349/tcp, 49160–49200/udp.
+- `backend/.env`: `CAMERA_TURN_URLS` uses the IPv4 address for plain TURN
+  (the domain's AAAA record points to an address the server does not have) and
+  the domain for `turns:`, whose certificate check needs the name.
+- The Pi needed nothing: its answers already carry its Starlink address
+  (`srflx 188.92.253.101`). Starlink maps each destination to a different
+  port, which is why a direct connection from outside cannot work and the
+  relay is needed; TURN permissions are per IP, so the relay accepts it.
+
 Cost: relayed video leaves AWS as egress, about 0.25 GB per hour in SD and 1 GB
 per hour in HD, only while someone watches from outside. Two small additions are
 worth making in this phase, and they are the only code in it: default to SD when
