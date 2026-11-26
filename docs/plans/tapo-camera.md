@@ -450,11 +450,34 @@ before the camera is involved.
 Outcome of the check: the driver choice (`onvif`, `tapo`, or ONVIF for rotation
 and Tapo for positions), recorded in this document.
 
+#### Results (2026-11-26, from the Pi)
+
+Camera: Tapo C510W, hardware 2.0, firmware 1.3.1 Build 260128, at
+`192.168.1.120` (reserved in the router). Ports 554 (RTSP), 2020 (ONVIF), 443
+and 8800 open; 80 closed. Ping from the Pi 32–54 ms over Wi-Fi.
+
+| Question | Answer |
+|---|---|
+| RTSP on `stream1` and `stream2` | Both answer with the Camera Account |
+| Video codec | **H.264** High on both: `stream1` 2304×1296 at 24.5 fps, `stream2` 1280×720 at 15 fps. No re-encoding |
+| Audio codec | **G.711 A-law** (PCMA), 8 kHz mono, on both. Carried by WebRTC as is |
+| go2rtc plays both streams | Pending: checked in A5/B3 once go2rtc runs on the Pi |
+| ONVIF | Answers on `http://192.168.1.120:2020/onvif/service` (one endpoint for every service) with WS-Security digest. Media profiles `profile_1` (HD), `profile_2` (SD), `profile_3` (640×360), all sharing PTZ configuration `PTZTOKEN` |
+| ONVIF rotation | `RelativeMove` in the generic translation space works on both axes. The camera answers in 86–162 ms and the move ends about 0.6 s later. A step of 0.05 moved pan by 0.048 and tilt by 0.047, and the opposite step came back to exactly the start. `ContinuousMove` and `AbsoluteMove` are also supported (default continuous timeout 180 s, which step-based rotation avoids). `GetStatus` reports the position (range −1…1 on both axes) but `MoveStatus` is always `UNKNOWN` |
+| ONVIF positions | `SetPreset` (returns a token: `1`, `2`, …), `GetPresets` (name and position), `GotoPreset` (answers in ~150 ms, lands on the exact position) and `RemovePreset` all work. Names keep accents. At most **8** positions. The camera accepts **duplicate names**, and `RemovePreset` of an unknown token answers success, so the Pi's own checks (unique name, existing id) stay necessary |
+| Tapo local API | Not needed |
+| Step size and timing | One step = 0.05 in the generic space as a first value; the 400 ms repeat interval fits the ~0.6 s move with the next step sent only after the answer. Tuned in B6 |
+| ONVIF positions shown in the Tapo app | Pending: one test position "Prueba Jardín" left on the camera to check |
+
+**Driver choice: `onvif` for rotation and positions.** The Tapo local API is not
+used. The driver also enforces the camera's limit of 8 positions (a 9th save is
+answered `409`).
+
 ### 6.3 Work
 
 | Step | Work | Done when |
 |---|---|---|
-| B1 | The check of 6.2, results written here | Driver chosen |
+| B1 | The check of 6.2, results written here | Done 2026-11-26: `onvif` |
 | B2 | The real driver behind the interface of 3.5, with tests against recorded responses | Tests pass |
 | B3 | Switch `cameras.json` from `fake` to the real driver and the real streams; deploy | — |
 | B4 | Try it at home, on a laptop and on a phone: video in SD and HD, sound, the four arrows, hold and release, save, go to and delete a position, fullscreen, the idle stop | All of it works |
