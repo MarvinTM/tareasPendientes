@@ -7,6 +7,7 @@ import { updateShellyStatus } from '../services/shellyLocalStatus.js';
 import { loadConfig, getSensorDevice } from '../services/shelly.js';
 import { ingestFlowReading } from '../services/flowIngestion.js';
 import { waitForCommands, completeCommand } from '../services/localCommands.js';
+import { updateCameraStatus } from '../services/cameraStatus.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -100,6 +101,16 @@ router.post('/device', apiKeyAuth, async (req, res) => {
     console.error('Device ingestion error:', err.message);
     res.status(500).json({ error: 'Failed to process device status' });
   }
+});
+
+// POST /api/ingestion/camera — camera states from the local component (API key auth)
+router.post('/camera', apiKeyAuth, (req, res) => {
+  const { cameras } = req.body ?? {};
+  if (!Array.isArray(cameras)) {
+    return res.status(400).json({ error: 'cameras must be an array' });
+  }
+  const stored = updateCameraStatus(cameras);
+  res.status(200).json({ stored: stored.length });
 });
 
 // GET /api/ingestion/commands — long-poll for relay commands to run over the LAN (API key auth)

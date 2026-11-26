@@ -69,9 +69,9 @@ test('saved positions: save, list, goto, delete, with name rules', async () => {
   assert.equal((await s.handle(cmd('presets.save', { name: 'x'.repeat(31) }))).data.code, 'invalid');
 
   assert.deepEqual((await s.handle(cmd('presets.list'))).data.presets, [{ id, name: 'Puerta' }]);
-  assert.deepEqual(await s.handle(cmd('presets.goto', { presetId: id })), { ok: true });
+  assert.deepEqual(await s.handle(cmd('presets.goto', { presetId: id })), { ok: true, data: { preset: { id, name: 'Puerta' } } });
   assert.equal((await s.handle(cmd('presets.goto', { presetId: '99' }))).data.code, 'not_found');
-  assert.deepEqual(await s.handle(cmd('presets.delete', { presetId: id })), { ok: true });
+  assert.deepEqual(await s.handle(cmd('presets.delete', { presetId: id })), { ok: true, data: { preset: { id, name: 'Puerta' } } });
   assert.equal((await s.handle(cmd('presets.delete', { presetId: id }))).data.code, 'not_found');
 });
 

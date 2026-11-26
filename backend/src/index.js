@@ -21,6 +21,7 @@ import riegoRoutes from './routes/riego.js';
 import activityRoutes from './routes/activity.js';
 import ingestionRoutes from './routes/ingestion.js';
 import flowRoutes from './routes/flow.js';
+import cameraRoutes from './routes/cameras.js';
 import { init as initRiego } from './services/riegoQueue.js';
 import { init as initScheduler } from './services/deviceScheduler.js';
 import { isAllowedOrigin } from './config/allowedOrigins.js';
@@ -96,6 +97,7 @@ app.use('/api/riego', riegoRoutes);
 app.use('/api/activity', activityRoutes);
 app.use('/api/ingestion', ingestionRoutes);
 app.use('/api/flow', flowRoutes);
+app.use('/api/cameras', cameraRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

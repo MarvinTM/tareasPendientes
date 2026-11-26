@@ -87,6 +87,9 @@ describe('Ingestion Routes', () => {
     const { _reset: resetFlow } = await import('../../services/flowStatus.js');
     resetFlow();
 
+    const { _reset: resetCameras } = await import('../../services/cameraStatus.js');
+    resetCameras();
+
     const { default: ingestionRoutes } = await import('../../routes/ingestion.js');
     app = express();
     app.use(express.json());
@@ -300,6 +303,54 @@ describe('Ingestion Routes', () => {
       expect(res.body).toEqual({ stored: 0 });
       expect(mockFlowCreate).not.toHaveBeenCalled();
       expect(mockEmitFlowData).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('POST /api/ingestion/camera', () => {
+    it('returns 401 without API key', async () => {
+      const res = await request(app).post('/api/ingestion/camera').send({ cameras: [] });
+      expect(res.status).toBe(401);
+    });
+
+    it('rejects a body without a cameras array', async () => {
+      const res = await request(app).post('/api/ingestion/camera').set('x-api-key', 'test-key').send({});
+      expect(res.status).toBe(400);
+    });
+
+    it('stores the reported states', async () => {
+      const res = await request(app)
+        .post('/api/ingestion/camera')
+        .set('x-api-key', 'test-key')
+        .send({
+          timestamp: new Date().toISOString(),
+          cameras: [
+            { cameraId: 'jardin', online: true, capabilities: { ptz: true, presets: true, hd: true, audio: true } },
+            { online: true },
+          ],
+        });
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ stored: 1 });
+
+      const { getCameraStatus } = await import('../../services/cameraStatus.js');
+      expect(getCameraStatus('jardin')).toEqual({
+        online: true,
+        capabilities: { ptz: true, presets: true, hd: true, audio: true },
+        reported: true,
+      });
+    });
+
+    it('expires a state after 90 s without a report', async () => {
+      await request(app)
+        .post('/api/ingestion/camera')
+        .set('x-api-key', 'test-key')
+        .send({ cameras: [{ cameraId: 'jardin', online: true, capabilities: { ptz: true } }] });
+      const { getCameraStatus } = await import('../../services/cameraStatus.js');
+      expect(getCameraStatus('jardin', Date.now() + 89000).online).toBe(true);
+      expect(getCameraStatus('jardin', Date.now() + 91000)).toEqual({
+        online: false,
+        capabilities: { ptz: false, presets: false, hd: false, audio: false },
+        reported: null,
+      });
     });
   });
 

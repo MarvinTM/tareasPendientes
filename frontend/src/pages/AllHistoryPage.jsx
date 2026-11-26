@@ -34,6 +34,11 @@ const actionLabels = {
   RIEGO_PLAN_UPDATED: { label: 'Plan de Riego Actualizado', color: 'warning' },
   RIEGO_PLAN_DELETED: { label: 'Plan de Riego Eliminado', color: 'error' },
   RIEGO_PLAN_TRIGGERED: { label: 'Plan de Riego Ejecutado', color: 'info' },
+  CAMERA_VIEWED: { label: 'Cámara Vista', color: 'info' },
+  CAMERA_MOVED: { label: 'Cámara Movida', color: 'secondary' },
+  CAMERA_PRESET_USED: { label: 'Posición de Cámara Usada', color: 'info' },
+  CAMERA_PRESET_SAVED: { label: 'Posición de Cámara Guardada', color: 'success' },
+  CAMERA_PRESET_DELETED: { label: 'Posición de Cámara Eliminada', color: 'error' },
 };
 
 export default function AllHistoryPage() {
@@ -201,6 +206,11 @@ export default function AllHistoryPage() {
                               {entry.details.newState !== undefined && entry.details.newState !== null && (
                                 <Typography variant="body2" component="span" sx={{ display: 'block' }}>
                                   <strong>Estado:</strong> {entry.details.newState ? 'Encendido' : 'Apagado'}
+                                </Typography>
+                              )}
+                              {typeof entry.details.preset === 'string' && (
+                                <Typography variant="body2" component="span" sx={{ display: 'block' }}>
+                                  <strong>Posición:</strong> {entry.details.preset}
                                 </Typography>
                               )}
                             </Box>

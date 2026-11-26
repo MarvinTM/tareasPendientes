@@ -32,8 +32,8 @@ describe('ActivityLog Service', () => {
       expect(ACTIONS).toHaveProperty('RIEGO_PLAN_TRIGGERED');
     });
 
-    it('has exactly 9 action types', () => {
-      expect(Object.keys(ACTIONS)).toHaveLength(9);
+    it('has exactly 14 action types', () => {
+      expect(Object.keys(ACTIONS)).toHaveLength(14);
     });
 
     it('has unique action values', () => {

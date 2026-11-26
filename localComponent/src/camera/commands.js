@@ -54,10 +54,10 @@ export function createCameraService(cameras, {
     },
     async 'presets.goto'({ driver }, cmd) {
       if (!capabilitiesOf(driver).presets) return fail('camera has no saved positions', 'unsupported');
-      const presets = await driver.listPresets();
-      if (!presets.some(p => p.id === cmd.presetId)) return fail('unknown position', 'not_found');
+      const preset = (await driver.listPresets()).find(p => p.id === cmd.presetId);
+      if (!preset) return fail('unknown position', 'not_found');
       await driver.gotoPreset(cmd.presetId);
-      return { ok: true };
+      return { ok: true, data: { preset } };
     },
     async 'presets.save'({ driver }, cmd) {
       if (!capabilitiesOf(driver).presets) return fail('camera has no saved positions', 'unsupported');
@@ -73,10 +73,10 @@ export function createCameraService(cameras, {
     },
     async 'presets.delete'({ driver }, cmd) {
       if (!capabilitiesOf(driver).presets) return fail('camera has no saved positions', 'unsupported');
-      const presets = await driver.listPresets();
-      if (!presets.some(p => p.id === cmd.presetId)) return fail('unknown position', 'not_found');
+      const preset = (await driver.listPresets()).find(p => p.id === cmd.presetId);
+      if (!preset) return fail('unknown position', 'not_found');
       await driver.deletePreset(cmd.presetId);
-      return { ok: true };
+      return { ok: true, data: { preset } };
     },
   };
 
