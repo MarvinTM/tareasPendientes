@@ -18,6 +18,8 @@ import ConfiguracionPage from './pages/ConfiguracionPage';
 import SolarPage from './pages/SolarPage';
 import AguaPage from './pages/AguaPage';
 import PortadaPage from './pages/PortadaPage';
+import CamarasPage from './pages/CamarasPage';
+import CamaraPage from './pages/CamaraPage';
 import CircularProgress from '@mui/material/CircularProgress';
 import Box from '@mui/material/Box';
 
@@ -89,6 +91,8 @@ function App() {
         <Route path="usuario/configuracion" element={<ConfiguracionPage />} />
         <Route path="dispositivos" element={<DevicesPage />} />
         <Route path="dispositivos/planes" element={<ActivationPlansPage />} />
+        <Route path="camaras" element={<CamarasPage />} />
+        <Route path="camaras/:id" element={<CamaraPage />} />
         <Route path="riego" element={<RiegoPage />} />
         <Route path="riego/planes" element={<RiegoPlansPage />} />
         <Route path="riego/eventos" element={<RiegoEventsPage />} />

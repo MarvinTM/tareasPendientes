@@ -24,6 +24,8 @@ import { useSocket } from '../contexts/SocketContext';
 import PulseDeviceButton from '../components/PulseDeviceButton';
 import DeviceShortcutButton from '../components/DeviceShortcutButton';
 import FlowSensorCard from '../components/FlowSensorCard';
+import CameraShortcutButton from '../components/camera/CameraShortcutButton';
+import { listCameras } from '../services/cameras';
 import RainAnimation from '../components/RainAnimation';
 import { getSolarMetrics, SOLAR_COLORS, formatWatts } from '../utils/solarMetrics';
 import { formatRemaining, getRiegoDisplay } from '../utils/riego';
@@ -212,6 +214,7 @@ export default function PortadaPage() {
   const [solarError, setSolarError] = useState(null);
   const [lastSolarUpdate, setLastSolarUpdate] = useState(null);
   const [myTasks, setMyTasks] = useState([]);
+  const [homeCameras, setHomeCameras] = useState({ cameras: [], localAvailable: false });
   const [tasksLoading, setTasksLoading] = useState(false);
   const [tasksError, setTasksError] = useState(null);
 
@@ -268,6 +271,18 @@ export default function PortadaPage() {
     fetchDevices();
     fetchSolar();
   }, [fetchDevices, fetchSolar]);
+
+  // Camera shortcuts are optional: a failure just shows none.
+  useEffect(() => {
+    let cancelled = false;
+    listCameras()
+      .then(data => {
+        if (cancelled) return;
+        setHomeCameras({ cameras: (data.cameras || []).filter(c => c.showOnHome), localAvailable: data.localAvailable });
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     if (!isLandscape || !user?.id) {
@@ -369,7 +384,7 @@ export default function PortadaPage() {
         {deviceActionError && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setDeviceActionError(null)}>{deviceActionError}</Alert>}
         {devicesLoading ? (
           <Box display="flex" justifyContent="center" py={3}><CircularProgress size={28} /></Box>
-        ) : featuredDevices.length === 0 ? (
+        ) : featuredDevices.length === 0 && homeCameras.cameras.length === 0 ? (
           <Card sx={{ p: 2 }}><Typography color="text.secondary">No hay dispositivos destacados.</Typography></Card>
         ) : (
           <Grid container spacing={2}>
@@ -380,6 +395,16 @@ export default function PortadaPage() {
                   : device.controlMode === 'pulse'
                     ? <PulseDeviceButton device={device} square compact={isLandscape} />
                     : <DeviceShortcutButton device={device} onToggle={handleFeaturedToggle} compact={isLandscape} />}
+              </Grid>
+            ))}
+            {homeCameras.cameras.map(camera => (
+              <Grid item xs={12} sm={6} md={3} key={`camera-${camera.id}`}>
+                <CameraShortcutButton
+                  camera={camera}
+                  available={homeCameras.localAvailable}
+                  onOpen={(id) => navigate(`/camaras/${id}`)}
+                  compact={isLandscape}
+                />
               </Grid>
             ))}
           </Grid>

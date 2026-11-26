@@ -263,7 +263,7 @@ export default function Layout() {
                 label={mod.shortLabel || mod.label}
                 sx={{
                   // MUI defaults each action to min-width 80px, which overflows a
-                  // phone screen once there are six modules — and because the bar
+                  // phone screen once there are six or more modules — and because the bar
                   // centres its children, the overflow clips the first and last
                   // icons. Let them shrink and share the width instead.
                   minWidth: 0,

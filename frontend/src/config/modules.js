@@ -6,8 +6,9 @@ import WaterIcon from '@mui/icons-material/Water';
 import PersonIcon from '@mui/icons-material/Person';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
 import HomeIcon from '@mui/icons-material/Home';
+import VideocamIcon from '@mui/icons-material/Videocam';
 
-// `shortLabel` is used only by the mobile bottom navigation, where six modules
+// `shortLabel` is used only by the mobile bottom navigation, where seven modules
 // share the screen width; everything else (drawer, page header) uses `label`.
 export const modules = [
   {
@@ -38,6 +39,13 @@ export const modules = [
       { label: 'Dispositivos', path: '/dispositivos' },
       { label: 'Planes de activación', path: '/dispositivos/planes' },
     ],
+  },
+  {
+    id: 'camaras',
+    label: 'Cámaras',
+    icon: VideocamIcon,
+    path: '/camaras',
+    subNav: [],
   },
   {
     id: 'riego',

@@ -41,6 +41,7 @@ function renderPage(context = {}) {
         <Routes>
           <Route element={<Outlet context={context} />}>
             <Route path="/" element={<PortadaPage />} />
+            <Route path="/camaras/:id" element={<div>camera view</div>} />
           </Route>
         </Routes>
       </ThemeProvider>
@@ -189,5 +190,31 @@ describe('PortadaPage', () => {
     });
 
     expect(screen.getByText('— hoy')).toBeInTheDocument();
+  });
+
+  it('shows a shortcut for each camera marked for the Portada', async () => {
+    mockApiGet.mockImplementation((url) => {
+      if (url === '/devices') return Promise.resolve({ data: [] });
+      if (url === '/ingestion/latest') return Promise.resolve({ data: [] });
+      if (url === '/cameras') {
+        return Promise.resolve({ data: {
+          cameras: [
+            { id: 'jardin', name: 'Jardín', showOnHome: true, online: true },
+            { id: 'patio', name: 'Patio', showOnHome: false, online: true },
+          ],
+          localAvailable: true,
+        } });
+      }
+      return Promise.reject(new Error(`Unknown URL: ${url}`));
+    });
+    const user = userEvent.setup();
+    renderPage();
+
+    const tile = await screen.findByRole('button', { name: 'Ver la cámara Jardín' });
+    expect(screen.queryByRole('button', { name: 'Ver la cámara Patio' })).not.toBeInTheDocument();
+    expect(screen.queryByText('No hay dispositivos destacados.')).not.toBeInTheDocument();
+    expect(screen.getByText('Ver en directo')).toBeInTheDocument();
+    await user.click(tile);
+    expect(await screen.findByText('camera view')).toBeInTheDocument();
   });
 });
