@@ -498,7 +498,7 @@ answered `409`).
 | B1 | The check of 6.2, results written here | Done 2026-11-26: `onvif` |
 | B2 | The real driver behind the interface of 3.5, with tests against recorded responses | Done 2026-11-26: `drivers/onvif.js`, run against the camera from the Pi (Node 18.19) and tested on its recorded replies in `test/fixtures/onvif/` |
 | B3 | Switch `cameras.json` from `fake` to the real driver and the real streams; deploy | Done 2026-11-26 (straight to `onvif`; the fake stage on the Pi was skipped since the camera was already there) |
-| B4 | Try it at home, on a laptop and on a phone: video in SD and HD, sound, the four arrows, hold and release, save, go to and delete a position, fullscreen, the idle stop | All of it works |
+| B4 | Try it at home, on a laptop and on a phone: video in SD and HD, sound, the four arrows, hold and release, save, go to and delete a position, fullscreen, the idle stop | Done 2026-11-26: video, sound, arrows and saved positions (save, go to, delete) confirmed at home by Antonio |
 | B5 | Confirm nothing stays open: with every view closed, go2rtc shows no active source | Confirmed 2026-11-26: no consumers, no source, no RTSP or ONVIF connection |
 | B6 | Tune the step size and repeat interval; update the documentation | — |
 
