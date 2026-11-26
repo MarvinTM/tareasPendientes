@@ -1,5 +1,7 @@
 import { readFileSync } from 'fs';
 import 'dotenv/config';
+import { dispatchCommand, commandTag } from './commandDispatch.js';
+import { handleCameraCommand } from './camera/commands.js';
 
 const CONFIG_PATH = process.env.SHELLY_CONFIG || './shelly.json';
 const POLL_INTERVAL = parseInt(process.env.SHELLY_POLL_INTERVAL_MS || '10000', 10);
@@ -206,12 +208,12 @@ async function runCommand(cmd) {
 }
 
 async function handleCommand(cmd) {
-  const result = await runCommand(cmd);
-  const tag = `${cmd.action} ${cmd.shellyId}:${cmd.channel}`;
+  const result = await dispatchCommand(cmd, { runShelly: runCommand, runCamera: handleCameraCommand });
+  const tag = commandTag(cmd);
   if (result.ok) {
-    console.log(`Shelly command ${tag} ok`);
+    console.log(`Command ${tag} ok`);
   } else {
-    console.error(`Shelly command ${tag} failed: ${result.error ?? `state=${result.on}`}`);
+    console.error(`Command ${tag} failed: ${result.error ?? `state=${result.on}`}`);
   }
 
   try {
@@ -221,9 +223,9 @@ async function handleCommand(cmd) {
       body: JSON.stringify(result),
       signal: AbortSignal.timeout(10000),
     });
-    if (!res.ok) console.error(`Shelly command ${tag} result POST HTTP ${res.status}`);
+    if (!res.ok) console.error(`Command ${tag} result POST HTTP ${res.status}`);
   } catch (err) {
-    console.error(`Shelly command ${tag} result POST failed:`, err.message);
+    console.error(`Command ${tag} result POST failed:`, err.message);
   }
 }
 

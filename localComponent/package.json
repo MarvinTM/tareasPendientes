@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "node src/forwarder.js",
-    "dev": "node --watch src/forwarder.js"
+    "dev": "node --watch src/forwarder.js",
+    "test": "node --test 'test/**/*.test.js'"
   },
   "dependencies": {
     "dotenv": "^16.4.5"

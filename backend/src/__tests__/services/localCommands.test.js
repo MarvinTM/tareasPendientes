@@ -110,6 +110,49 @@ describe('localCommands', () => {
     expect(second.res.json.mock.calls[0][0].commands).toHaveLength(1);
   });
 
+  it('passes a command type and its fields through to the poll', () => {
+    const { req, res } = fakePoll();
+    waitForCommands(req, res, 25000);
+    sendLocalCommand({ type: 'camera', action: 'step', cameraId: 'jardin', direction: 'up' });
+    expect(res.json.mock.calls[0][0].commands[0]).toMatchObject({
+      type: 'camera', action: 'step', cameraId: 'jardin', direction: 'up',
+    });
+  });
+
+  it('passes a result data object back to the caller', async () => {
+    const { req, res } = fakePoll();
+    waitForCommands(req, res, 25000);
+    const pending = sendLocalCommand({ type: 'camera', action: 'webrtc', cameraId: 'jardin' });
+    const { id } = res.json.mock.calls[0][0].commands[0];
+    completeCommand(id, { ok: true, data: { sdp: 'v=0' } });
+    await expect(pending).resolves.toEqual({
+      delivered: true, ok: true, on: null, error: null, data: { sdp: 'v=0' },
+    });
+  });
+
+  it('drops a result data value that is not an object', async () => {
+    const { req, res } = fakePoll();
+    waitForCommands(req, res, 25000);
+    const pending = sendLocalCommand({ type: 'camera', action: 'step', cameraId: 'jardin' });
+    const { id } = res.json.mock.calls[0][0].commands[0];
+    completeCommand(id, { ok: true, data: 'nope' });
+    await expect(pending).resolves.not.toHaveProperty('data');
+  });
+
+  it('honours a per-command result timeout', async () => {
+    const { req, res } = fakePoll();
+    waitForCommands(req, res, 25000);
+    let settled = null;
+    sendLocalCommand({ type: 'camera', action: 'webrtc' }, { resultTimeoutMs: 15000 })
+      .then(r => { settled = r; });
+    jest.advanceTimersByTime(8000);
+    await Promise.resolve();
+    expect(settled).toBeNull();
+    jest.advanceTimersByTime(7000);
+    await Promise.resolve();
+    expect(settled).toMatchObject({ delivered: true, ok: false });
+  });
+
   it('ignores results for unknown commands', () => {
     expect(completeCommand('nope', { ok: true })).toBe(false);
   });

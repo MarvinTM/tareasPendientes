@@ -26,13 +26,18 @@ export function isLocalControlAvailable() {
   return waiter !== null || Date.now() - lastPollAt < POLL_GAP_MS;
 }
 
-// command: { shellyId, channel, action: 'on' | 'off' | 'pulse' }
-// Resolves (never rejects) to { delivered, ok, on?, error? }.
-export function sendLocalCommand(command) {
+// command: a Shelly command { shellyId, channel, action: 'on' | 'off' | 'pulse' }
+// (no `type`, or type 'shelly'), or a camera command { type: 'camera', action,
+// cameraId, ... }.
+// options.resultTimeoutMs overrides how long a delivered command may take to
+// report back (camera stream handshakes wait for go2rtc to reach the camera).
+// Resolves (never rejects) to { delivered, ok, on?, error?, data? }.
+export function sendLocalCommand(command, { resultTimeoutMs = RESULT_TIMEOUT_MS } = {}) {
   return new Promise(resolve => {
     const entry = {
       command: { id: randomUUID(), ...command },
       resolve,
+      resultTimeoutMs,
       timer: null,
     };
 
@@ -59,7 +64,7 @@ function flush() {
     entry.timer = setTimeout(() => {
       inFlight.delete(entry.command.id);
       entry.resolve({ delivered: true, ok: false, error: 'no result from local component' });
-    }, RESULT_TIMEOUT_MS);
+    }, entry.resultTimeoutMs);
     inFlight.set(entry.command.id, entry);
   }
 
@@ -103,12 +108,16 @@ export function completeCommand(id, result) {
   if (!entry) return false;
   inFlight.delete(id);
   clearTimeout(entry.timer);
-  entry.resolve({
+  const outcome = {
     delivered: true,
     ok: result?.ok === true,
     on: typeof result?.on === 'boolean' ? result.on : null,
     error: result?.error ?? null,
-  });
+  };
+  if (result?.data && typeof result.data === 'object' && !Array.isArray(result.data)) {
+    outcome.data = result.data;
+  }
+  entry.resolve(outcome);
   return true;
 }
 
