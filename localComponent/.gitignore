@@ -1,3 +1,5 @@
 .env
 data
 shelly.json
+cameras.json
+bin

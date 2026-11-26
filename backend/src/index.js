@@ -24,6 +24,7 @@ import flowRoutes from './routes/flow.js';
 import { init as initRiego } from './services/riegoQueue.js';
 import { init as initScheduler } from './services/deviceScheduler.js';
 import { isAllowedOrigin } from './config/allowedOrigins.js';
+import { loadCameraConfig } from './services/cameraConfig.js';
 
 process.on('uncaughtException', (err) => {
   console.error('[FATAL] Uncaught exception:', err.message, err.stack);
@@ -110,6 +111,10 @@ app.use((err, req, res, next) => {
 // Initialize Riego queue (startup safety + watchdog + shutdown handlers)
 initRiego();
 initScheduler();
+
+// Report a malformed cameras.json at start rather than on the first request.
+const cameraConfig = loadCameraConfig();
+if (!cameraConfig.error) console.log(`Cameras: ${cameraConfig.cameras.length} configured`);
 
 httpServer.listen(PORT, '0.0.0.0', () => {
   console.log(`Server running on port ${PORT}`);

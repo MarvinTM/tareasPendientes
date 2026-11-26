@@ -1,0 +1,12 @@
+{
+  "cameras": [
+    {
+      "id": "jardin",
+      "ip": "192.168.1.130",
+      "driver": "fake",
+      "streams": { "hd": "stream1", "sd": "stream2" },
+      "credentials": "CAMERA_JARDIN",
+      "testPattern": true
+    }
+  ]
+}

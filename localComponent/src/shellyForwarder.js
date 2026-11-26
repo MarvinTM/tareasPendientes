@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs';
 import 'dotenv/config';
 import { dispatchCommand, commandTag } from './commandDispatch.js';
-import { handleCameraCommand } from './camera/commands.js';
+import { handleCameraCommand, initCameras } from './camera/commands.js';
 
 const CONFIG_PATH = process.env.SHELLY_CONFIG || './shelly.json';
 const POLL_INTERVAL = parseInt(process.env.SHELLY_POLL_INTERVAL_MS || '10000', 10);
@@ -304,6 +304,7 @@ async function main() {
     `Shelly forwarder starting — ${cfg.devices.length} device(s), ${sensorInputs} sensor input(s), ` +
     `poll every ${POLL_INTERVAL}ms (flow every ${FLOW_EVERY_N_TICKS} tick(s))`
   );
+  initCameras();
   tick();
 
   interval = setInterval(tick, POLL_INTERVAL);

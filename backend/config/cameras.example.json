@@ -1,0 +1,5 @@
+{
+  "cameras": [
+    { "id": "jardin", "name": "Jardín", "room": "Exterior", "showOnHome": true }
+  ]
+}
