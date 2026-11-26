@@ -14,7 +14,7 @@ const real = { id: 'jardin', ip: '192.168.1.130', driver: 'onvif' };
 test('a real camera gets defaults and the shared credentials', () => {
   const { cameras } = validateCameraConfig({ cameras: [real] }, env);
   assert.deepEqual(cameras[0], {
-    id: 'jardin', ip: '192.168.1.130', rtspPort: 554, driver: 'onvif',
+    id: 'jardin', ip: '192.168.1.130', rtspPort: 554, onvifPort: 2020, stepSize: 0.05, driver: 'onvif',
     streams: { hd: 'stream1', sd: 'stream2' },
     credentials: { user: 'shared', password: 'p1' }, testPattern: false,
   });
@@ -43,6 +43,8 @@ for (const [name, cameras, message] of [
   ['no address', [{ id: 'a', driver: 'fake' }], '"ip" is required unless'],
   ['real driver on the test pattern without address', [{ id: 'a', driver: 'tapo', testPattern: true }], 'required by the tapo driver'],
   ['bad port', [{ ...real, rtspPort: 70000 }], '"rtspPort"'],
+  ['bad ONVIF port', [{ ...real, onvifPort: 0 }], '"onvifPort"'],
+  ['bad step size', [{ ...real, stepSize: 2 }], '"stepSize"'],
   ['bad stream', [{ ...real, streams: { hd: '' } }], '"streams.hd"'],
   ['bad prefix', [{ ...real, credentials: 'lower' }], '"credentials" must be'],
   ['missing credentials', [{ ...real, credentials: 'CAMERA_OTHER' }], 'CAMERA_OTHER_USER and CAMERA_OTHER_PASSWORD'],

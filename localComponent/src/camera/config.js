@@ -90,10 +90,21 @@ export function validateCameraConfig(config, env = {}) {
       return { error: `${at}: ${p}_USER and ${p}_PASSWORD must be set in .env` };
     }
 
+    const onvifPort = entry.onvifPort ?? 2020;
+    if (!Number.isInteger(onvifPort) || onvifPort < 1 || onvifPort > 65535) {
+      return { error: `${at}: "onvifPort" must be a port number` };
+    }
+    const stepSize = entry.stepSize ?? 0.05;
+    if (typeof stepSize !== 'number' || !(stepSize > 0 && stepSize <= 1)) {
+      return { error: `${at}: "stepSize" must be a number above 0 and at most 1` };
+    }
+
     cameras.push({
       id: entry.id,
       ip: entry.ip ?? null,
       rtspPort,
+      onvifPort,
+      stepSize,
       driver: entry.driver,
       streams,
       credentials,

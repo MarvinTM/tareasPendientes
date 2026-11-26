@@ -1,13 +1,15 @@
-// Picks the driver named in cameras.json. The real drivers (onvif, tapo) are
-// written in Phase B once the camera has been checked; until then a camera
-// naming one gets no driver and reports no rotation or positions.
+// Picks the driver named in cameras.json. "onvif" is the real one (chosen by
+// the camera check, plan 6.2); "tapo" was the fallback and is not written, so
+// a camera naming it gets no driver and reports no rotation or positions.
 
 import { createFakeDriver } from './fake.js';
+import { createOnvifDriver } from './onvif.js';
 
 const NO_DRIVER_ERROR = 'driver not available';
 
 export function createDriver(camera) {
   if (camera.driver === 'fake') return createFakeDriver();
+  if (camera.driver === 'onvif') return createOnvifDriver(camera);
   return null;
 }
 

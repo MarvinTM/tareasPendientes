@@ -75,6 +75,23 @@ test('saved positions: save, list, goto, delete, with name rules', async () => {
   assert.equal((await s.handle(cmd('presets.delete', { presetId: id }))).data.code, 'not_found');
 });
 
+test('saving beyond the driver\'s position limit is a conflict', async () => {
+  const saved = [];
+  const s = createCameraService([fakeCam], {
+    createDriver: () => ({
+      maxPresets: 2,
+      capabilities: () => ({ ptz: true, presets: true }),
+      listPresets: async () => saved,
+      savePreset: async name => { const p = { id: String(saved.length + 1), name }; saved.push(p); return p; },
+    }),
+  });
+  assert.equal((await s.handle(cmd('presets.save', { name: 'a' }))).ok, true);
+  assert.equal((await s.handle(cmd('presets.save', { name: 'b' }))).ok, true);
+  const third = await s.handle(cmd('presets.save', { name: 'c' }));
+  assert.equal(third.data.code, 'conflict');
+  assert.match(third.error, /at most 2/);
+});
+
 test('a driver that throws on creation leaves the camera without a driver', async () => {
   const orig = console.error;
   console.error = () => {};

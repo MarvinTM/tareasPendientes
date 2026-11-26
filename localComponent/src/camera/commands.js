@@ -69,6 +69,9 @@ export function createCameraService(cameras, {
       if (presets.some(p => p.name.toLocaleLowerCase('es') === name.toLocaleLowerCase('es'))) {
         return fail('a position with that name exists', 'conflict');
       }
+      if (Number.isFinite(driver.maxPresets) && presets.length >= driver.maxPresets) {
+        return fail(`the camera holds at most ${driver.maxPresets} positions`, 'conflict');
+      }
       return { ok: true, data: { preset: await driver.savePreset(name) } };
     },
     async 'presets.delete'({ driver }, cmd) {

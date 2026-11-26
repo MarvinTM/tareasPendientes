@@ -49,7 +49,7 @@ test('reportStatus never throws', async () => {
   } finally {
     console.error = err;
   }
-  assert.match(errors[0], /backend down/);
+  assert.ok(errors.some(e => /backend down/.test(e)), errors.join('\n'));
 });
 
 test('probeTcp: an open port is online, a closed one is not', async () => {

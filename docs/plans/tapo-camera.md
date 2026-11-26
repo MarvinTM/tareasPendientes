@@ -481,6 +481,10 @@ and 8800 open; 80 closed. Ping from the Pi 32–54 ms over Wi-Fi.
 | Step size and timing | One step = 0.05 in the generic space as a first value; the 400 ms repeat interval fits the ~0.6 s move with the next step sent only after the answer. Tuned in B6 |
 | ONVIF positions shown in the Tapo app | Pending: one test position "Prueba Jardín" left on the camera to check |
 
+Optional per-camera keys for this driver in the Pi's `cameras.json`:
+`onvifPort` (default 2020), `onvifProfile` (default: the first profile the
+camera lists, `profile_1`) and `stepSize` (default 0.05).
+
 **Driver choice: `onvif` for rotation and positions.** The Tapo local API is not
 used. The driver also enforces the camera's limit of 8 positions (a 9th save is
 answered `409`).
@@ -490,7 +494,7 @@ answered `409`).
 | Step | Work | Done when |
 |---|---|---|
 | B1 | The check of 6.2, results written here | Done 2026-11-26: `onvif` |
-| B2 | The real driver behind the interface of 3.5, with tests against recorded responses | Tests pass |
+| B2 | The real driver behind the interface of 3.5, with tests against recorded responses | Done 2026-11-26: `drivers/onvif.js`, run against the camera from the Pi (Node 18.19) and tested on its recorded replies in `test/fixtures/onvif/` |
 | B3 | Switch `cameras.json` from `fake` to the real driver and the real streams; deploy | — |
 | B4 | Try it at home, on a laptop and on a phone: video in SD and HD, sound, the four arrows, hold and release, save, go to and delete a position, fullscreen, the idle stop | All of it works |
 | B5 | Confirm nothing stays open: with every view closed, go2rtc shows no active source | Confirmed |
