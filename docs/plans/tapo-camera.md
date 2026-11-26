@@ -278,6 +278,18 @@ streams:
 - With `driver: "fake"` and no reachable camera, a stream can be a generated test
   pattern (`"testPattern": true` in `cameras.json`), which needs ffmpeg on the
   machine running go2rtc.
+- Checked against go2rtc v1.9.15 (pinned, sha256 from the GitHub release) on
+  the Mac, 2026-11-26:
+  - the generated keys are accepted as written
+  - the test pattern is `ffmpeg:virtual?video=testsrc2&size=720|360#video=h264`
+    (720 for HD and 360 for SD, which keeps x264 light on the Pi)
+  - `POST /api/webrtc?src=<stream>` with a raw `application/sdp` offer returns
+    a raw SDP answer that already carries every candidate, including the
+    STUN-discovered public one
+  - the source starts on the first viewer; a viewer that never connects is
+    dropped after ~20 s and the source closes.
+- The launcher idles (logging why) instead of exiting when cameras are off or
+  the binary is missing, so pm2 does not restart it in a loop.
 
 **Camera handler** — `localComponent/src/camera/`, loaded by `shellyForwarder.js`
 and called from its command loop when `type` is `"camera"`.

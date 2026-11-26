@@ -65,6 +65,28 @@ module.exports = {
       error_file: './logs/shelly-error.log',
       out_file: './logs/shelly-out.log',
       time: true
+    },
+    {
+      // Camera live view: RTSP from the cameras → WebRTC to the browser.
+      // Writes data/go2rtc.yaml from cameras.json + .env and runs bin/go2rtc.
+      // Idles (without restarting) while cameras are not configured.
+      name: 'local-go2rtc',
+      cwd: './localComponent',
+      script: 'src/camera/go2rtcLauncher.js',
+      env: {
+        NODE_ENV: 'production'
+      },
+      instances: 1,
+      autorestart: true,
+      watch: false,
+      max_restarts: 50,
+      min_uptime: '10s',
+      restart_delay: 5000,
+      max_memory_restart: '300M',
+      kill_timeout: 5000,
+      error_file: './logs/go2rtc-error.log',
+      out_file: './logs/go2rtc-out.log',
+      time: true
     }
   ]
 };
