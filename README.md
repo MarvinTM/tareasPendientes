@@ -109,6 +109,44 @@ A device can also be a **read-only sensor** instead of a relay. `kind` is orthog
 
 The Shelly itself must have the input configured as a hardware counter (`Input.SetConfig` with `{ "id": 2, "config": { "type": "count", "enable": true, "freq_window": 10 } }`). Readings reach the backend from the Raspberry Pi over the LAN — see `localComponent/README.md` — and are shown in the **Agua** module.
 
+#### Cameras (Cámaras)
+
+Live view, rotation and saved positions of Tapo C510W cameras (design and
+decisions: `docs/plans/tapo-camera.md`). Video goes **directly from the
+Raspberry Pi to the browser** over WebRTC; the backend only relays the
+one-request handshake and never sees video, camera addresses or credentials.
+Nothing is recorded anywhere.
+
+The cameras the app shows are listed in `backend/config/cameras.json`
+(git-ignored; copy `backend/config/cameras.example.json`):
+
+```json
+{ "cameras": [ { "id": "jardin", "name": "Jardín", "room": "Exterior", "showOnHome": true } ] }
+```
+
+| Field | Meaning |
+|---|---|
+| `id` | Lowercase letters, digits, `-`, `_`. Must match an entry in the Pi's `localComponent/cameras.json`. |
+| `name`, `room` | Shown in the app. |
+| `showOnHome` | Adds a shortcut tile on the Portada. |
+
+Like `shelly.json`, `deploy.sh` copies this file to the server, so the local
+copy is the source of truth; restart the backend after changing it. A missing
+file turns cameras off; a malformed one is logged with the offending entry and
+also turns them off.
+
+Optional backend environment (`backend/.env`):
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `CAMERA_STUN_URLS` | `stun:stun.l.google.com:19302` | STUN offered to the browser. Empty disables it. |
+| `CAMERA_TURN_URLS` | empty | TURN relay for viewing away from home. Empty = home Wi-Fi only. |
+| `CAMERA_TURN_SECRET` | empty | Shared secret with coturn (`use-auth-secret`); credentials are issued per user for one hour. |
+| `CAMERA_COMMAND_TIMEOUT_MS` | `15000` | How long the stream handshake may take on the Pi. |
+
+How the Pi reaches each camera, and the camera account, are configured on the
+Pi only — see the **Cameras** section of `localComponent/README.md`.
+
 ### 4. Set up the database
 
 ```bash

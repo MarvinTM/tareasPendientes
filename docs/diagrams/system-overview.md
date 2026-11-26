@@ -18,13 +18,16 @@ flowchart LR
         end
         shellyDevices["Shelly relays / switches\nlights · pool · garage · irrigation\n(configuration-driven)"]
         flowSensor["Shelly Plus Uni\ninput:2 as pulse counter\nwater meter feeding the tank"]
+        camera["Tapo C510W camera\nRTSP :554 · ONVIF :2020"]
     end
 
     subgraph pi["Home LAN — Raspberry Pi: localComponent (PM2)"]
         direction TB
         poller["Go Huawei poller\nlocal-poller\nlast-known-good snapshot"]
         inverterForwarder["Node inverter forwarder\nlocal-forwarder\nvalidation / staleness / retry"]
-        shellyForwarder["Node Shelly forwarder\nlocal-shelly-forwarder\nLAN status polling / retry"]
+        shellyForwarder["Node Shelly forwarder\nlocal-shelly-forwarder\nLAN status polling / retry\ncommand channel · camera handler"]
+        go2rtc["go2rtc\nlocal-go2rtc\nRTSP → WebRTC, on demand"]
+        shellyForwarder -->|"offer → answer\n127.0.0.1:1984"| go2rtc
         poller -->|"GET /snapshot\n127.0.0.1:8765"| inverterForwarder
     end
 
@@ -47,6 +50,11 @@ flowchart LR
     shellyForwarder -->|"POST /api/ingestion/device\nx-api-key"| backend
     flowSensor -->|"LAN RPC Input.GetStatus"| shellyForwarder
     shellyForwarder -->|"POST /api/ingestion/flow\nx-api-key"| backend
+    shellyForwarder <-->|"long-poll /api/ingestion/commands\nShelly + camera commands"| backend
+    shellyForwarder -->|"POST /api/ingestion/camera"| backend
+    camera -->|"RTSP"| go2rtc
+    shellyForwarder -->|"ONVIF steps / presets"| camera
+    go2rtc ==>|"WebRTC video :8555\ndirect on the home LAN"| user
     nginx <-->|"HTTPS"| user
 ```
 
@@ -71,7 +79,8 @@ flowchart LR
 - The Pi never exposes the Huawei poller externally: it listens on `127.0.0.1:8765`; only the local forwarder reads its snapshot.
 - **Telemetry travels Pi → backend** with `x-api-key`. Browsers read it only through authenticated `/api/ingestion/*` endpoints and Socket.IO events.
 - **Shelly status normally travels Pi → backend**, where it is cached briefly. If that local status is stale, the backend falls back to the Shelly cloud API.
-- **Shelly control travels backend → Shelly cloud → relay**, including manual toggles, irrigation, and scheduled device activation. The Pi currently observes Shelly relay state; it does not execute relay-control commands.
+- **Shelly control goes over the LAN first**: the backend queues commands on a long-poll the Pi holds open (`/api/ingestion/commands`), and falls back to the Shelly cloud API when the Pi is not connected (rules in `localComponent/README.md`, "Local relay control").
+- **Camera video never passes through the backend.** go2rtc on the Pi pulls RTSP from the camera only while someone watches and sends WebRTC straight to the browser on the home LAN. The backend relays just the offer/answer (and rotation and positions) over the same command channel. Camera addresses and credentials exist only on the Pi. Away from home a TURN relay is needed; it is off unless configured.
 - **Flow sensor readings travel Pi → backend only.** The pulse counter is read-only: there is no control path, no cloud fallback, and the calibration (`pulsesPerLitre`) lives in `backend/config/shelly.json`, never in the device firmware.
 - Exact relay names and phases are configuration, not source code: `backend/config/shelly.json` defines the backend’s device/control mapping and `localComponent/shelly.json` defines the Pi’s LAN polling mapping.
 
@@ -209,3 +218,7 @@ Task creation/updates, riego state, device status and solar telemetry therefore 
 | Relay commands | Backend services through Shelly cloud API | Includes manual, scheduled and riego commands. |
 | Water flow history | PostgreSQL `FlowReading` via backend | Raw pulse counters; litres are derived at read time from `pulsesPerLitre`. |
 | Flow sensor calibration | `backend/config/shelly.json` | Changing it recomputes the whole history — the device firmware never converts pulses to litres. |
+| Cameras shown in the app | `backend/config/cameras.json` | Name, room, Portada shortcut. |
+| Camera addresses, credentials, driver | `localComponent/cameras.json` + `.env` on the Pi | Never leave the Pi; go2rtc's generated config is the only file with the credentials. |
+| Camera saved positions | The camera (ONVIF presets) | Shared with the Tapo app; the app keeps no copy. |
+| Camera live video | Nowhere | Not recorded or stored on the Pi, the backend or the browser. |

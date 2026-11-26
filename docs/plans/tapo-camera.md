@@ -1,6 +1,8 @@
 # Plan: Tapo C510W cameras (live view, rotation, saved positions)
 
-Status: **approved** (2026-11-26), Phase A in progress.
+Status: **Phases A and B done, deployed 2026-11-26.** Live view, rotation and
+saved positions work at home on the real camera. Phase C (away from home) is
+not configured.
 
 | Phase | When | Result |
 |---|---|---|
@@ -426,7 +428,7 @@ Everything below is built and tested with no camera.
 | A6 | Frontend: module, pages, session hook, arrows, positions, messages (3.7) | Component tests pass |
 | A7 | End to end on the Mac: local backend, the forwarder run locally against it, go2rtc with the test pattern | The app shows the test pattern; arrows and positions drive the fake; closing the view ends go2rtc's source |
 | A8 | Deploy the Pi side and the backend, cameras still on `fake` | From a phone on the home Wi-Fi the Cámaras module opens and shows the test pattern (needs ffmpeg on the Pi; without it the page shows "Cámara sin conexión", which is also a valid check of that state) |
-| A9 | Documentation: `README.md`, `localComponent/README.md`, `docs/technical/architecture.md`, `docs/technical/api-reference.md`, `docs/diagrams/system-overview.md` | — |
+| A9 | Documentation: `README.md`, `localComponent/README.md`, `docs/technical/architecture.md`, `docs/technical/api-reference.md`, `docs/diagrams/system-overview.md` | Done 2026-11-26 |
 
 A7 and A8 are where the direct LAN connection is proven, including on an iPhone,
 before the camera is involved.
@@ -495,9 +497,9 @@ answered `409`).
 |---|---|---|
 | B1 | The check of 6.2, results written here | Done 2026-11-26: `onvif` |
 | B2 | The real driver behind the interface of 3.5, with tests against recorded responses | Done 2026-11-26: `drivers/onvif.js`, run against the camera from the Pi (Node 18.19) and tested on its recorded replies in `test/fixtures/onvif/` |
-| B3 | Switch `cameras.json` from `fake` to the real driver and the real streams; deploy | — |
+| B3 | Switch `cameras.json` from `fake` to the real driver and the real streams; deploy | Done 2026-11-26 (straight to `onvif`; the fake stage on the Pi was skipped since the camera was already there) |
 | B4 | Try it at home, on a laptop and on a phone: video in SD and HD, sound, the four arrows, hold and release, save, go to and delete a position, fullscreen, the idle stop | All of it works |
-| B5 | Confirm nothing stays open: with every view closed, go2rtc shows no active source | Confirmed |
+| B5 | Confirm nothing stays open: with every view closed, go2rtc shows no active source | Confirmed 2026-11-26: no consumers, no source, no RTSP or ONVIF connection |
 | B6 | Tune the step size and repeat interval; update the documentation | — |
 
 A second camera afterwards is one entry in each `cameras.json`, its credentials

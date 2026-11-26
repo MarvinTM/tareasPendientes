@@ -368,3 +368,37 @@ Design decisions worth keeping in mind:
 - **Deltas are computed at ingest**, from the in-memory cache (or the database on a cold start). A counter that goes backwards is a device reset: `counterReset` is set and the whole total is attributed to that interval.
 - **Implausible deltas are dropped** (`pulsesDelta = 0`, warning logged) rather than stored, the same defensive stance `forwarder.js` takes with inverter readings.
 - **Offline is recorded, not implied.** An unreachable sensor stores a row with `online: false`, so "sin conexión" is distinguishable from "the forwarder was down".
+
+### Camera live view
+
+Design and decisions: `docs/plans/tapo-camera.md`.
+
+```
+Tapo C510W ── RTSP ──► go2rtc on the Pi ══ WebRTC, direct on the LAN ══► browser (CamaraPage)
+     ▲                      ▲
+     │ ONVIF                │ offer → answer
+     │                      │
+localComponent camera handler ◄── long-poll command channel ◄── backend routes/cameras.js ◄── REST
+```
+
+- **Video never passes through the backend.** The browser sends one WebRTC
+  offer to `POST /api/cameras/:id/webrtc`; the backend queues it as a
+  `type: "camera"` command on the existing long-poll channel
+  (`services/localCommands.js`, now with per-command timeouts and a `data`
+  result); the Pi hands it to go2rtc and returns the answer. The browser then
+  connects straight to the Pi's LAN address.
+- **Home-only by default.** The house is behind Starlink's CGNAT, so from
+  outside the connection only works through a TURN relay. `GET /api/cameras/ice`
+  adds one, with coturn shared-secret credentials, when `CAMERA_TURN_URLS` and
+  `CAMERA_TURN_SECRET` are set; no code change is needed.
+- **Step-based rotation.** Each arrow press is one ONVIF `RelativeMove`; a held
+  arrow repeats, never sending the next step before the previous answered, and
+  the backend refuses a second concurrent step per camera (`429`). No
+  "move until stop" state exists that a lost message could leave running.
+- **Saved positions live on the camera** (ONVIF presets, shared with the Tapo
+  app, at most 8). The app keeps no copy.
+- **State in memory only**: camera status (`services/cameraStatus.js`, 90 s
+  freshness) and the step/activity-log throttles. No Prisma model.
+- **Activity log**: `CAMERA_VIEWED` (first stream of a page visit),
+  `CAMERA_MOVED` (at most once per user and camera per minute),
+  `CAMERA_PRESET_USED`, `CAMERA_PRESET_SAVED`, `CAMERA_PRESET_DELETED`.

@@ -211,7 +211,81 @@ Backend rules (`backend/src/services/localCommands.js`, `shelly.js`):
 
 Backend log lines: `Shelly <action> for <device> done locally` /
 `Shelly local <action> failed ... using cloud API`. Pi log lines:
-`Shelly command <action> <shellyId>:<ch> ok|failed`.
+`Command <action> <shellyId>:<ch> ok|failed`.
+
+The same channel carries camera commands (below): a command with
+`type: "camera"` goes to the camera handler, one without `type` is a Shelly
+command exactly as before, and any other type is answered
+`unknown command type`. Results may carry a `data` object back to the backend.
+
+## Cameras
+
+Live view, rotation and saved positions of Tapo C510W cameras. Design, the
+camera check and decisions: `docs/plans/tapo-camera.md`.
+
+```
+camera ── RTSP :554 ──► local-go2rtc (bin/go2rtc) ── WebRTC :8555 (LAN) ──► browser
+camera ◄─ ONVIF :2020 ── local-shelly-forwarder (src/camera/) ◄─ command long-poll ─ backend
+```
+
+- **Video**: `local-go2rtc` (pm2) runs `src/camera/go2rtcLauncher.js`, which
+  writes `data/go2rtc.yaml` (mode 600, the only file holding camera
+  credentials) from `cameras.json` + `.env` and runs `bin/go2rtc` as a child.
+  go2rtc opens a camera's RTSP stream on the first viewer and closes it after
+  the last one leaves. Its API listens on `127.0.0.1:1984` only.
+- **Handshake, rotation, positions**: camera commands on the command channel,
+  handled in `src/camera/commands.js`. The `webrtc` action posts the browser's
+  offer to go2rtc and returns its answer; the others call the camera driver
+  (`drivers/onvif.js` for the real camera, `drivers/fake.js` as the test
+  double).
+- **Status**: every 30 s the Shelly forwarder posts all cameras' state to
+  `POST /api/ingestion/camera`. "Online" is a TCP connect to the RTSP port; no
+  video is opened.
+- **Isolation**: a missing or malformed `cameras.json`, a failing driver or a
+  failing status report never stops the Shelly loops. Cameras are then off and
+  camera commands are answered `cameras not configured`; `local-go2rtc` idles
+  (logging why) instead of restarting in a loop.
+
+### Configuration
+
+`cameras.json` (git-ignored, Pi only, **not** created by the deploy; copy
+`cameras.example.json` by hand):
+
+```json
+{ "cameras": [ { "id": "jardin", "ip": "192.168.1.120", "driver": "onvif" } ] }
+```
+
+| Field | Default | Meaning |
+|---|---|---|
+| `id` | — | Same id as in `backend/config/cameras.json`. |
+| `ip` | — | Camera address (reserve it in the router). |
+| `driver` | — | `onvif` (real camera) or `fake` (in-memory, for tests). |
+| `streams` | `{ "hd": "stream1", "sd": "stream2" }` | RTSP paths. |
+| `credentials` | — | Env prefix, e.g. `CAMERA_JARDIN` → `CAMERA_JARDIN_USER` / `CAMERA_JARDIN_PASSWORD`. Without it `CAMERA_USER` / `CAMERA_PASSWORD` are used. |
+| `rtspPort`, `onvifPort` | `554`, `2020` | |
+| `onvifProfile` | first listed (`profile_1`) | ONVIF media profile used for PTZ. |
+| `stepSize` | `0.05` | One arrow step, in ONVIF's −1…1 generic space. |
+| `testPattern` | `false` | Serve a generated test pattern instead of the camera (needs ffmpeg). |
+
+The credentials are the **Camera Account** created in the Tapo app (advanced
+settings), not the Tapo cloud account, and go in `.env`. After changing
+`cameras.json` or the credentials: `pm2 restart local-shelly-forwarder local-go2rtc`.
+
+`deploy-local.sh` downloads the pinned go2rtc release (linux/arm64), checks its
+sha256, and ships it to `bin/go2rtc` in a step of its own; bump
+`GO2RTC_VERSION` and `GO2RTC_SHA256` there to upgrade.
+
+### Checking it (on the Pi)
+
+```bash
+pm2 logs local-go2rtc --lines 20                      # launcher + go2rtc
+grep -a Camera logs/shelly-out-*.log | tail           # status reports and commands
+curl -s http://127.0.0.1:1984/api/streams             # viewers and open sources
+ss -tn dst 192.168.1.120                              # connections to the camera
+```
+
+With nobody watching, `api/streams` shows no consumers and there is no RTSP
+connection to the camera.
 
 ## Pulse sensors (caudalímetro)
 
@@ -337,7 +411,11 @@ and become visible as numbers.
 localComponent/
   src/
     forwarder.js            Node forwarder (polls /snapshot, POSTs backend)
-    shellyForwarder.js      Node Shelly forwarder (LAN relay status + pulse sensors)
+    shellyForwarder.js      Node Shelly forwarder (LAN relay status + pulse sensors + command channel)
+    commandDispatch.js      routes a channel command to the Shelly or camera handler
+    camera/                 camera handler, status report, ONVIF/fake drivers, go2rtc launcher
+  test/                     node --test (npm test); fixtures/onvif = recorded camera replies
+  bin/go2rtc                go2rtc binary, fetched by deploy-local.sh (gitignored)
   poller/                   Go poller (cross-compiled to a static binary)
     cmd/huawei-poller/main.go          entry point (+ `-scan` subcommand)
     internal/config/config.go          env/flags
@@ -349,6 +427,7 @@ localComponent/
     bin/                                build output (gitignored)
   docs/register-map.md     Huawei SUN2000 register reference
   shelly.example.json      Shelly LAN mapping (relay channels + sensor inputs)
+  cameras.example.json     camera LAN mapping (address, driver, credentials prefix)
   .env.example
 ```
 

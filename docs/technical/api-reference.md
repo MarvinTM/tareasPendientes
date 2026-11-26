@@ -675,6 +675,79 @@ Litres per natural day in `Europe/Madrid`.
 
 ---
 
+## Camera Endpoints (Cámaras)
+
+Live view, rotation and saved positions (design: `docs/plans/tapo-camera.md`).
+All routes need an approved user (JWT). Video never passes through these
+routes: only the WebRTC offer and answer do.
+
+Common failures for the routes that talk to a camera:
+
+| Status | When |
+|---|---|
+| `404` | Unknown camera id (or, from the Pi, unknown position) |
+| `400` | Invalid body, or the camera lacks the capability |
+| `409` | Duplicate position name, or the camera's position limit (8 on the C510W) |
+| `503` | `{ "error": "local component unavailable" }`: the Pi is not polling, or did not pick the command up |
+| `502` | The Pi ran the command and it failed; `error` carries its reason |
+
+### GET /cameras
+```json
+{
+  "cameras": [
+    { "id": "jardin", "name": "Jardín", "room": "Exterior", "showOnHome": true, "online": true,
+      "capabilities": { "ptz": true, "presets": true, "hd": true, "audio": true }, "misconfigured": false }
+  ],
+  "unlisted": [],
+  "configError": null,
+  "localAvailable": true,
+  "relay": false
+}
+```
+`online` and `capabilities` come from the Pi's last status report (offline
+after 90 s without one). `misconfigured` is true when the Pi's latest report
+does not include the camera; `unlisted` names cameras the Pi reports that
+`backend/config/cameras.json` does not list.
+
+### GET /cameras/ice
+`{ "iceServers": [ { "urls": ["stun:stun.l.google.com:19302"] } ] }`, plus a
+TURN entry (`urls`, `username` = `<expiry>:<userId>`, `credential`) valid one
+hour when a relay is configured.
+
+### POST /cameras/:id/webrtc
+Body `{ "sdp": "<offer>", "quality": "sd" | "hd", "reconnect": false }`.
+Answers `{ "sdp": "<answer>" }`. Logs `CAMERA_VIEWED` unless `reconnect` is
+true (quality change, retry, resume). Waits up to `CAMERA_COMMAND_TIMEOUT_MS`.
+
+### POST /cameras/:id/step
+Body `{ "direction": "up" | "down" | "left" | "right" }`: one fixed step.
+`429` while another step for the same camera is in flight.
+
+### GET /cameras/:id/presets
+`{ "presets": [ { "id": "1", "name": "Puerta" } ] }`, as stored on the camera.
+
+### POST /cameras/:id/presets
+Body `{ "name": "Puerta" }` (trimmed, 1–30 characters, unique per camera,
+case-insensitive). Saves the current orientation. `201 { "preset": { "id", "name" } }`.
+
+### POST /cameras/:id/presets/:presetId/goto
+Moves the camera to a saved position.
+
+### DELETE /cameras/:id/presets/:presetId
+Deletes a saved position.
+
+### POST /ingestion/camera
+From the local component (API key, not JWT): the state of every camera.
+
+```json
+{ "timestamp": "2026-11-26T18:21:34.000Z",
+  "cameras": [ { "cameraId": "jardin", "online": true,
+                 "capabilities": { "ptz": true, "presets": true, "hd": true, "audio": true } } ] }
+```
+Answers `{ "stored": 1 }`. Kept in memory only.
+
+---
+
 ## WebSocket Events
 
 ### Connection
