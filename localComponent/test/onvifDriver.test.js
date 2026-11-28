@@ -65,7 +65,7 @@ test('steps are relative moves of the step size on the right axis', async () => 
   await d.step('down');
   assert.deepEqual(requests.map(r => r.op), ['GetProfiles', 'RelativeMove', 'RelativeMove', 'RelativeMove', 'RelativeMove']);
   const pts = requests.slice(1).map(r => r.body.match(/<tt:PanTilt x="([^"]+)" y="([^"]+)"/).slice(1).map(Number));
-  assert.deepEqual(pts, [[0.1, 0], [0, 0.1], [-0.1, 0], [0, -0.1]]);
+  assert.deepEqual(pts, [[0.1, 0], [0, -0.1], [-0.1, 0], [0, 0.1]]);
   assert.ok(requests[1].body.includes('<tptz:ProfileToken>profile_1</tptz:ProfileToken>'));
   assert.equal(requests[1].url, 'http://192.168.1.120:2020/onvif/service');
   await assert.rejects(d.step('diagonal'), /unknown direction/);

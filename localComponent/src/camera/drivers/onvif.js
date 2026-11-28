@@ -22,7 +22,9 @@ const TRANSLATION_SPACE = 'http://www.onvif.org/ver10/tptz/PanTiltSpaces/Transla
 export const DEFAULT_STEP = 0.05;
 export const MAX_PRESETS = 8;
 
-const MOVES = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] };
+// Tapo cameras tilt the opposite way to the ONVIF convention: positive y moves
+// the view down (checked on the Garaje C-series camera, 2026-11-28).
+const MOVES = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
 export function escapeXml(s) {
   return String(s).replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
