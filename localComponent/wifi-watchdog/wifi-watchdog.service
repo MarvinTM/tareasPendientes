@@ -1,0 +1,10 @@
+[Unit]
+Description=Restart Wi-Fi if the router stops answering
+After=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/wifi-watchdog.sh
+TimeoutStartSec=90
+# Also covers a script killed while the radio is off.
+ExecStopPost=/usr/bin/nmcli radio wifi on
